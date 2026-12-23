@@ -33,7 +33,7 @@ static uint8_t frame[217];
 static volatile uint32_t bitsOut, digest;
 static volatile uint16_t rxFrames, rxLength;
 static volatile bool decode;
-bool m_tx; uint32_t m_modeTimerCnt; TestIO io; TestSerial serial;
+bool m_tx; uint8_t m_calState; TestIO io; TestSerial serial;
 void TestIO::setDecode(bool b){decode=b;}
 uint16_t TestIO::getSpace() const{return 256;}
 void TestIO::write(uint8_t* b,uint16_t n){m_tx=true;for(uint16_t i=0;i<n;i++){bitsOut++; digest=(digest<<1)^b[i];

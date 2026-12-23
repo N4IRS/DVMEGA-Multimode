@@ -15,7 +15,7 @@ integration:
 	$(AVR_PREFIX)g++ -I. -mmcu=atmega328p -DF_CPU=16000000UL -std=gnu++11 -Os -flto -ffunction-sections -fdata-sections -fno-exceptions -fno-rtti -Wall -Wextra $(INTEGRATION) -Wl,--gc-sections,-Map=integration.map -o integration.elf
 	$(AVR_PREFIX)size -C --mcu=atmega328p integration.elf
 integration-native:
-	g++ -I. -std=c++11 -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie $(INTEGRATION) -o integration-test
+	g++ -I. -DMULTIMODE_HOST -std=c++11 -O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie $(INTEGRATION) -o integration-test
 	./integration-test
 .PHONY: uart-lab
 uart-lab:
@@ -141,7 +141,7 @@ physical-candidate physical-shadow:
 
 .PHONY: multimode-host
 multimode-host:
-	$(AVR_PREFIX)g++ -I. -mmcu=atmega328p -DF_CPU=16000000UL -DTX_CLOCK_LAB -DHOST_WATCHDOG_TRANSPORT -DSTOCK_DMR_RF_PROFILE -DPHYSICAL_GPIO_COMPILE -DMULTIMODE_HOST -std=gnu++11 -Os -flto -ffunction-sections -fdata-sections -fno-exceptions -fno-rtti -Wall -Wextra $(TX_CLOCK_SOURCES) rf_tx_plan.cpp physical_candidate.cpp -Wl,--gc-sections,-Map=$@.map -o $@.elf
+	$(AVR_PREFIX)g++ -I. -mmcu=atmega328p -DF_CPU=16000000UL -DTX_CLOCK_LAB -DHOST_WATCHDOG_TRANSPORT -DSTOCK_DMR_RF_PROFILE -DPHYSICAL_GPIO_COMPILE -DMULTIMODE_HOST -std=gnu++11 -Os -flto -mrelax -finline-limit=10 -ffunction-sections -fdata-sections -fno-exceptions -fno-rtti -Wall -Wextra $(TX_CLOCK_SOURCES) rf_tx_plan.cpp physical_candidate.cpp -Wl,--gc-sections,-Map=$@.map -o $@.elf
 	$(AVR_PREFIX)size -C --mcu=atmega328p $@.elf
 	$(AVR_PREFIX)objcopy -O ihex -R .eeprom $@.elf $@.hex
 

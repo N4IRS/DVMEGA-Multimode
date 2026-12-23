@@ -34,7 +34,8 @@ Boston, MA  02110-1301, USA.
 class CSerialRB {
 public:
   static constexpr uint16_t DEFAULT_CAPACITY = 448U;
-  static constexpr uint16_t P25_CAPACITY = 560U;
+  static constexpr uint16_t MAX_CAPACITY = 600U;
+  static constexpr uint16_t P25_CAPACITY = MAX_CAPACITY;
   CSerialRB(uint16_t length = DEFAULT_CAPACITY);
 
   uint16_t getSpace() const;

@@ -129,6 +129,13 @@ static uint16_t seenGeneration, settleSince;
 static bool settling, receiving;
 static uint8_t planIndex;
 static uint32_t plan[RX_PLAN_WORDS];
+// Inputs the current plan was built for. A calibration TX reconfigure may
+// move them while a burst is running; COMPLETE then must not swallow the
+// generation bump that requests the retune.
+static uint8_t planMode=0xFF;
+static uint32_t planHz;
+static bool planLow;
+static bool planCurrent(){return modemActiveMode()==planMode&&modemRxHz()==planHz&&modemLowYSF()==planLow;}
 static uint16_t hostNow;
 #ifdef TX_BENCH_MODE
 bool transportArmBenchTX(){
@@ -155,6 +162,7 @@ ISR(RF_CLOCK_IRQ){
  bool bit=false;uint8_t ev=rfEdge.edge(rfClockLevel(),rfDataLevel(),txService.clock,bit);
  if(!ev)return;
  ++edgeCount;
+ ++int1Edges;
  if(!dispatchRfTransition<CandidatePins>(bus,ev,bit,fourFsk,modemInvertTX())){failISR();return;}
  if(ev&RfEdge::RX_BIT){if(!txService.clock.busy())bits.push(bit);}
 
@@ -178,9 +186,10 @@ static bool writeWord(uint32_t word){
  bool ok=false;ATOMIC_BLOCK(ATOMIC_RESTORESTATE){if(!uart.quarantined()&&!shutdownPending)ok=initShift.latch();}
  return ok;
 }
-static void retune(uint16_t now){stopRX();if(uart.quarantined()||shutdownPending)return;bus.requestFault();seenGeneration=modemRFGeneration();if(!modemRxReady()||!adfRxPlan(modemActiveMode(),modemRxHz(),modemLowYSF(),plan))return;
+static void retune(uint16_t now){stopRX();planMode=0xFF;if(uart.quarantined()||shutdownPending)return;bus.requestFault();seenGeneration=modemRFGeneration();if(!modemRxReady()||!adfRxPlan(modemActiveMode(),modemRxHz(),modemLowYSF(),plan))return;
  // R0/R1 use stock SPI routing and PLL; candidate mode profiles remain unvalidated.
  if(!guardedRxPlanFor(modemActiveMode(),modemRxHz(),modemLowYSF(),plan))return;
+ planMode=modemActiveMode();planHz=modemRxHz();planLow=modemLowYSF();
  if(!writeWord(PA_OFF_WORD))return;
  for(planIndex=0;planIndex<5;planIndex++)if(!writeWord(plan[planIndex]))return;
  settling=true;settleSince=now;
@@ -236,10 +245,12 @@ int main(){
          benchPermitted=false;
 #endif
          // R0 was latched by the RF ISR, and finishRX restored RX R2.
-         // The host cannot reconfigure RF during TX. Acknowledge only the
-         // generation increment from resetting the mode's frame state.
+         // Reconfiguring RF during TX is only possible in a calibration
+         // session. Acknowledge the generation increment from resetting the
+         // mode's frame state only when the plan inputs did not move; if they
+         // did (frequency change during calibration), let advanceRF retune.
          txService.before();
-         seenGeneration=modemRFGeneration();
+         if(planCurrent())seenGeneration=modemRFGeneration();
          startRX();
        }else{
          serviceShutdown();

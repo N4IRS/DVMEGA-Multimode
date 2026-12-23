@@ -213,7 +213,6 @@ void CDMRDMORX::correlateSync()
     if (m_endPtr >= DMO_BUFFER_LENGTH_BITS)
       m_endPtr -= DMO_BUFFER_LENGTH_BITS;
 
-    m_modeTimerCnt = 0;
     //DEBUG4("SYNC MS Data found pos/start/end:", m_dataPtr, m_startPtr, m_endPtr);
   } else if ( (countBits64((m_patternBuffer & DMR_SYNC_BITS_MASK) ^ DMR_MS_VOICE_SYNC_BITS) <= MAX_SYNC_BYTES_ERRS) || \
     (countBits64((m_patternBuffer & DMR_SYNC_BITS_MASK) ^ DMR_S2_VOICE_SYNC_BITS) <= MAX_SYNC_BYTES_ERRS) ) {
@@ -228,7 +227,6 @@ void CDMRDMORX::correlateSync()
     if (m_endPtr >= DMO_BUFFER_LENGTH_BITS)
       m_endPtr -= DMO_BUFFER_LENGTH_BITS;
 
-    m_modeTimerCnt = 0;
     //DEBUG4("SYNC MS Voice found pos/start/end: ", m_dataPtr, m_startPtr, m_endPtr);
   }
 }

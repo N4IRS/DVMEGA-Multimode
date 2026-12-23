@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Conservative AVR linked-code stack estimate for this exact candidate.
-Sum every PUSH, local frame decrement and RCALL .+0 in each function,
-then follow direct call/tail-jump chains. Assumes no nested IRQ and the
-compiler jump table helper only jumps within its caller (inspect manually).
-Not a general AVR analyzer; flag other SP writes for manual review.
+Sum every PUSH, prologue stack-frame allocation and RCALL .+0 in each
+function, then follow direct call/tail-jump chains. Assumes no nested IRQ
+and the compiler jump table helper only jumps within its caller (inspect
+manually). Not a general AVR analyzer.
 """
 import re, sys
 from functools import lru_cache
@@ -20,8 +20,6 @@ for addr,(name,ins) in funcs.items():
  for pc,op,arg in ins:
   if op=='push':size+=1
   if op=='rcall' and arg.startswith('.+0 '):size+=2;continue
-  if op=='sbiw' and arg.startswith('r28,'):size+=int(re.search(r'0x([0-9a-f]+)',arg)[1],16)
-  if op=='subi' and arg.startswith('r28,'):print('REVIEW manual frame decrement',name,hex(pc),arg)
   if op in ('icall','eicall','eijmp','ijmp') and name!='__tablejump2__':raise SystemExit('Unresolved indirect control flow '+name)
   if op in ('call','rcall','jmp','rjmp'):
    m=re.search(r'(?:^|;\s*)0x([0-9a-f]+)',arg)
@@ -29,6 +27,20 @@ for addr,(name,ins) in funcs.items():
     target=int(m[1],16)
     if target in funcs and target!=addr:graph[addr].add(target)
     elif target==addr and op in ('call','rcall'):raise SystemExit('recursive call '+name)
+ # AVR GCC allocates a frame with the in r28,SPL / in r29,SPH /
+ # (sbiw r28,K | subi r28,K + sbc r29) / out SPH,SPL prologue. Count only
+ # that window; sbiw/adiw on Y inside the body is pointer arithmetic.
+ for i,(pc,op,arg) in enumerate(ins):
+  if not (op=='in' and 'r28' in arg and '0x3d' in arg):continue
+  if i+1>=len(ins) or not (ins[i+1][1]=='in' and 'r29' in ins[i+1][2] and '0x3e' in ins[i+1][2]):continue
+  for pc2,op2,arg2 in ins[i+2:i+10]:
+   if op2=='sbiw' and arg2.startswith('r28,'):
+    size+=int(re.search(r'0x([0-9a-f]+)',arg2)[1],16)
+   elif op2=='subi' and arg2.startswith('r28,'):
+    size+=int(re.search(r'0x([0-9a-f]+)',arg2)[1],16)
+   elif op2=='out' and arg2.startswith('0x3d,'):
+    break
+  break
  frames[addr]=size
 @lru_cache(None)
 def bound(a):

@@ -38,3 +38,4 @@ void modemHostLost();
 #ifdef RX_GPIO_EXPERIMENT
 constexpr uint8_t RX_DIAGNOSTICS_COMMAND = 0xD0;
 #endif
+extern volatile uint16_t int1Edges;

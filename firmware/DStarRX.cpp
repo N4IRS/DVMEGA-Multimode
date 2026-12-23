@@ -154,7 +154,6 @@ void CDStarRX::processNone(bool bit)
   if (countBits64((m_patternBuffer & PREAMBLE_MASK) ^ PREAMBLE_DATA) <= PREAMBLE_ERRS) {
 
     // Extend scan period in D-Star, once preamble is detected
-    m_modeTimerCnt = 0;
 
     m_rxState = DSRXS_NONE;
 

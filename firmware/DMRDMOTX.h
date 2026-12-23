@@ -32,9 +32,13 @@ public:
   uint8_t writeData(const uint8_t* data, uint8_t length);
 
   void process();
-  bool pending() const { return m_poLen != 0U || m_fifo.getData() != 0U; }
+  bool pending() const { return m_poLen != 0U || m_fifo.getData() != 0U || m_cal || m_dmoState != 0U; }
 
   void setCal(bool start);
+  void setDMO(bool start);
+  void abortDMO();
+  void calStart(bool start);
+  void calStop();
 
   void setTXDelay(uint8_t delay);
 
@@ -48,9 +52,13 @@ private:
   uint16_t             m_txDelay;
   bool                 m_delay;
   bool                 m_cal;
+  uint8_t              m_dmoState;
+  uint8_t              m_dmoSeq;
+  bool                 m_dmoTx;
 
   void writeByte(uint8_t c);
   void createCal();
+  void dmo1k();
 
 };
 

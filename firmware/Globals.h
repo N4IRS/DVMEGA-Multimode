@@ -3,7 +3,7 @@
 #include "Config.h"
 #include "Debug.h"
 extern bool m_tx;
-class TestIO { public: void setDecode(bool); uint16_t getSpace() const; void write(uint8_t*,uint16_t); };
+class TestIO { public: void setDecode(bool); uint16_t getSpace() const; void write(uint8_t*,uint16_t); uint16_t readRSSI(); };
 extern TestIO io;
 class TestSerial { public:
 void writeDStarHeader(const uint8_t*,uint8_t);
@@ -24,6 +24,9 @@ void writeM17EOT();
 void writeM17Lost();
 void writeDMRData(bool,const uint8_t*,uint8_t); void writeDMRLost(bool);
 }; extern TestSerial serial;
-// Calibration excluded in this proof of concept.
-constexpr uint8_t STATE_DMRCAL=98; constexpr uint8_t m_calState=0;
-extern uint32_t m_modeTimerCnt;
+// MMDVMCal calibration states implemented: DMRCAL (1.2 kHz deviation/carrier),
+// DMRDMO1K (DMR simplex 1031 Hz), RSSICAL, INTCAL and DSTARCAL init.
+constexpr uint8_t STATE_DMRDMO1K=92; constexpr uint8_t STATE_RSSICAL=96;
+constexpr uint8_t STATE_DMRCAL=98; constexpr uint8_t STATE_DSTARCAL=99;
+constexpr uint8_t STATE_INTCAL=100;
+extern uint8_t m_calState;

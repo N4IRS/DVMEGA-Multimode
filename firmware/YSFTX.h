@@ -37,12 +37,12 @@ public:
 
 private:
   CSerialRB            m_buffer;
-  uint8_t              m_poBuffer[130U];
+  uint8_t              m_poBuffer[120U];
   uint16_t             m_poLen;
   uint16_t             m_poPtr;
   uint16_t             m_txDelay;
   bool                 m_delay;
-  
+
   void writeByte(uint8_t c);
 };
 

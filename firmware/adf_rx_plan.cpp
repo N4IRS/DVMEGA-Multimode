@@ -55,12 +55,7 @@ static __attribute__((noinline)) bool planImpl(uint8_t mode,uint32_t hz,bool low
 #endif
  if(hz<420000000UL||hz>450000000UL||!((mode>=1&&mode<=5)||mode==7))return false;
  uint8_t i=mode==7?5:mode==3&&lowYSF?6:mode-1;
- Profile p;
-#ifdef __AVR__
- memcpy_P(&p,&profiles[i],sizeof p);
-#else
- p=profiles[i];
-#endif
+ const Profile* pp=&profiles[i];
  // HR3.26 uses R=1, RF divide-by-two and the SPI data interface.
  uint32_t r0;
  if(!uhfReg0(hz,true,r0))return false;
@@ -69,10 +64,10 @@ static __attribute__((noinline)) bool planImpl(uint8_t mode,uint32_t hz,bool low
 #if defined(YSF_LIVE_BENCH) || defined(STOCK_DMR_RF_PROFILE)
  stockIF|=mode==3&&!lowYSF;
 #endif
- WORD(1,p.r3);WORD(2,p.r4);WORD(3,stockIF?0x05070E06UL:0x05070E16UL);
- WORD(4,0x000024F5UL);WORD(5,r0);WORD(6,p.r2);WORD(7,0x0000000EUL);
- WORD(8,0x000231E9UL);WORD(9,p.r10);WORD(10,0x0000003BUL);WORD(11,0x0000010CUL);
- WORD(12,p.r13);WORD(13,0x000E000FUL);
+ WORD(1,uint32_t(pgm_read_dword(&pp->r3)));WORD(2,uint32_t(pgm_read_dword(&pp->r4)));WORD(3,stockIF?0x05070E06UL:0x05070E16UL);
+ WORD(4,0x000024F5UL);WORD(5,r0);WORD(6,uint32_t(pgm_read_dword(&pp->r2)));WORD(7,0x0000000EUL);
+ WORD(8,0x000231E9UL);WORD(9,uint32_t(pgm_read_dword(&pp->r10)));WORD(10,0x0000003BUL);WORD(11,0x0000010CUL);
+ WORD(12,uint32_t(pgm_read_word(&pp->r13)));WORD(13,0x000E000FUL);
 #undef WORD
  return true;
 }

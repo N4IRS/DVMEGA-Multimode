@@ -27,7 +27,7 @@ const uint8_t YSF_START_SYNC = 0x77U;
 const uint8_t YSF_END_SYNC   = 0xFFU;
 
 CYSFTX::CYSFTX() :
-m_buffer(),
+m_buffer(CSerialRB::MAX_CAPACITY),
 m_poBuffer(),
 m_poLen(0U),
 m_poPtr(0U),
@@ -42,16 +42,11 @@ void CYSFTX::process()
     return;
 
   if (m_poLen == 0U) {
-    if (!m_tx) {
-      m_delay = true;
-      m_poLen = m_txDelay;
-    } else {
-      m_delay = false;
-      for (uint8_t i = 0U; i < YSF_FRAME_LENGTH_BYTES; i++)
-        m_poBuffer[m_poLen++] = m_buffer.get();
-    }
-
     m_poPtr = 0U;
+    m_delay = !m_tx;
+    m_poLen = m_delay ? m_txDelay : YSF_FRAME_LENGTH_BYTES;
+    for (uint8_t i = 0U; i < YSF_FRAME_LENGTH_BYTES; i++)
+      m_poBuffer[i] = m_buffer.get();
   }
 
   if (m_poLen > 0U) {
@@ -69,7 +64,7 @@ void CYSFTX::process()
       
       if (m_poPtr >= m_poLen) {
         m_poPtr = 0U;
-        m_poLen = 0U;
+        m_poLen = m_delay ? YSF_FRAME_LENGTH_BYTES : 0U;
         m_delay = false;
         return;
       }
